@@ -9,7 +9,8 @@ Real-time Vietnamese traffic-sign reading. The system detects signs and suppleme
 text lines on each plate with YOLO11s-OBB, reads every line with the ViSignFormer recognizer (DAZT zone tokenizer and
 diacritic heads), and parses the plate text into a structured restriction. The repository includes training and
 evaluation pipelines for ViSignFormer, the CRNN, TRBA, ViTSTR, ABINet and PARSeq baselines, the two detectors, and the
-Jetson deployment. The dataset is ViTSD (Vietnamese Traffic Sign Dataset).
+Jetson deployment. The dataset is ViTSD (Vietnamese Traffic Sign Dataset),
+[available on Google Drive](https://drive.google.com/file/d/1__EuRMpw9dL9OExovkCyz-Kl_au4NUgm/view?usp=sharing).
 
 ## Installation
 
@@ -53,9 +54,46 @@ python scripts/data_prepare_benchmark.py english_real --real-dir PARSEQ_REAL_DIR
 
 ### ViTSD
 
-The detector configs expect `data/system/det91/data.yaml` (signs) and `data/system/lines/data.yaml` (plate lines); the
-line recognizer uses `data/supp_lines/{train,val,test}.jsonl`. The `data_*` scripts rebuild these from the raw
-annotations, and `data_synth_lines.py` with `data_merge_synth_lines.py` add the synthetic plate lines.
+**Download:** [ViTSD.zip on Google Drive](https://drive.google.com/file/d/1__EuRMpw9dL9OExovkCyz-Kl_au4NUgm/view?usp=sharing) (5.1 GB)
+
+| Part | Train | Valid | Test | Total |
+|------|------:|------:|-----:|------:|
+| Images | 25,094 | 5,388 | 5,432 | 35,914 |
+| Sign and plate boxes | 47,656 | 9,637 | 10,442 | 67,735 |
+| Plate text lines | 2,246 | 252 | 368 | 2,866 |
+
+91 classes: 86 sign classes from QCVN 41:2019/BGTVT and 5 supplementary plate classes (distance, exception, text,
+time, vehicle). Speed limit signs (P.127) form one class, and their values are in `speed_values.jsonl`. The splits
+follow capture groups, so frames of one scene stay in one split. Faces and vehicle licence plates are blurred.
+`ViTSD/README.md` inside the archive lists every class with its box counts and describes all fields.
+
+```text
+ViTSD/
+├── README.md
+├── detection/
+│   ├── data.yaml            # YOLO dataset file, 91 classes
+│   ├── images/{train,valid,test}/
+│   ├── labels/{train,valid,test}/
+│   ├── speed_values.jsonl   # value of each speed limit sign
+│   └── meta.jsonl           # split, capture group and size of each image
+└── plate_lines/
+    ├── crops/               # rectified text-line crops
+    ├── {train,val,test}.jsonl
+    └── vocab.json
+```
+
+Put the two parts where the configs look for them:
+
+```bash
+unzip ViTSD.zip -d data/
+mkdir -p data/system
+mv data/ViTSD/detection data/system/det91      # sign detector: configs/detector/vitsd_signs_yolo11s.yaml
+mv data/ViTSD/plate_lines data/supp_lines      # line recognizer: configs/dataset/vitsd_lines*.yaml
+```
+
+Ultralytics reads the relative `path: .` in `data.yaml` from the current directory, so set it to the absolute path
+of `data/system/det91` before training. The line detector set (`data/system/lines/`) is built by
+`data_build_system_sets.py`, and `data_synth_lines.py` with `data_merge_synth_lines.py` add the synthetic plate lines.
 
 ## Usage
 
@@ -184,4 +222,5 @@ TSR-system/
 
 ## Data License
 
+ViTSD is released for non-commercial research and education. If you use it, please cite the ViSignFormer paper.
 VinText, Total-Text and SignboardText are used for research only and are not redistributed here.
