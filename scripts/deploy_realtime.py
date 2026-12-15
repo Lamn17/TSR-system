@@ -283,14 +283,14 @@ def run_video(path, out, conf, max_frames=None, min_h=16.0, max_reads=3):
 def time_stats(v):
     if not v: return None
     v = sorted(v); m = sum(v) / len(v)
-    return dict(n=len(v), mean=round(m, 2), median=round(v[len(v) // 2], 2), p95=round(v[int(0.95 * (len(v) - 1))], 2), per_s=round(1000 / m, 1))
+    return dict(n=len(v), mean=round(m, 2), median=round((v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2, 2), p95=round(v[int(0.95 * (len(v) - 1))], 2), per_s=round(1000 / m, 1))
 
 
 def run_bench(path, out, conf, max_frames, warm=30, min_h=16.0):
     det, rd = Detector(conf), Reader()
     cap = cv2.VideoCapture(gst(path), cv2.CAP_GSTREAMER) if BACKEND == 'trt' else cv2.VideoCapture(path)
     if not cap.isOpened(): cap = cv2.VideoCapture(path)
-    T = collections.defaultdict(list); fi = 0
+    T = collections.defaultdict(list); crops = []; fi = 0
     while fi < max_frames:
         ok, bgr = cap.read()
         if not ok: break
@@ -302,15 +302,16 @@ def run_bench(path, out, conf, max_frames, warm=30, min_h=16.0):
             if not d['plate'] or d['box'][3] - d['box'][1] < min_h: continue
             H, W = img.shape[:2]; x0, y0, x1, y1 = d['box']; px, py = (x1 - x0) * 0.25, (y1 - y0) * 0.25
             cx0, cy0, cx1, cy1 = max(0, int(x0 - px)), max(0, int(y0 - py)), min(W, int(np.ceil(x1 + px))), min(H, int(np.ceil(y1 + py)))
-            crop = np.ascontiguousarray(img[cy0:cy1, cx0:cx1])
-            if crop.size == 0: continue
-            a = time.perf_counter(); quads = rd.detect_lines(crop); b = time.perf_counter(); ocr = []
-            for q in quads:
-                c = time.perf_counter(); txt = rd.read_line(cut_line(img, q + [cx0, cy0])); e = time.perf_counter()
-                ocr.append(1000 * (e - c)); T['nchars'].append(len(txt))
-            if fi >= warm:
-                T['lines'].append(1000 * (b - a)); T['ocr'] += ocr; T['plate'].append(1000 * (b - a) + sum(ocr)); T['nlines'].append(len(quads))
+            if cx1 > cx0 and cy1 > cy0: crops.append(np.ascontiguousarray(img[cy0:cy1, cx0:cx1]).copy())
         fi += 1
+    for crop in crops[:20]:
+        for q in rd.detect_lines(crop): rd.read_line(cut_line(crop, q))
+    for crop in crops:
+        a = time.perf_counter(); quads = rd.detect_lines(crop); b = time.perf_counter(); ocr = []
+        for q in quads:
+            c = time.perf_counter(); txt = rd.read_line(cut_line(crop, q)); e = time.perf_counter()
+            ocr.append(1000 * (e - c)); T['nchars'].append(len(txt))
+        T['lines'].append(1000 * (b - a)); T['ocr'] += ocr; T['plate'].append(1000 * (b - a) + sum(ocr)); T['nlines'].append(len(quads))
     res = dict(device=os.environ.get('VISIGN_DEVICE', 'Jetson Xavier NX'), backend=BACKEND, frames=fi, warmup=warm,
                sign_detector=time_stats(T['det']), line_detector_per_plate=time_stats(T['lines']), recognizer_per_line=time_stats(T['ocr']),
                plate_read=time_stats(T['plate']), lines_per_plate=round(sum(T['nlines']) / max(1, len(T['nlines'])), 2),
