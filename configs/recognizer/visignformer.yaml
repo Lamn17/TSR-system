@@ -1,0 +1,11 @@
+zone_mode: adaptive
+zone_pool: lse
+degrade: true
+deg_init: zero
+no_adaptive: true
+aux_w: 1.0
+ctc_w: 0.5
+cond_w: 0.0
+deg_w: 0.5
+bs: 128
+workers: 8

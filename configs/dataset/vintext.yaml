@@ -1,0 +1,21 @@
+name: vintext
+manifests:
+  train: data/vintext/train_wl.jsonl
+  val: data/vintext/val_wl.jsonl
+  test: data/supp_lines/test.jsonl
+schedule:
+  epochs: 45
+  val_epochs: 3
+lr:
+  visignformer: 5.0e-4
+strhub_data:
+  root_dir: data/vintext_lmdb
+  train_dir: vintext
+evaluation:
+  metric: vintext
+  splits: [test, val]
+  data: data/vintext
+  labels: data/external/vintext_raw/vietnamese/labels
+  ranges:
+    val: [1201, 1500]
+    test: [1501, 2000]

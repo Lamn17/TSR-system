@@ -1,0 +1,11 @@
+models: [crnn, trba, vitstr, abinet, parseq]
+overrides:
+  charset: vietnamese
+  data.normalize_unicode: "false"
+  data.remove_whitespace: "false"
+  model.max_label_length: 60
+  model.img_size: "[32,256]"
+  model.batch_size: 128
+  trainer.devices: 1
+  trainer.val_check_interval: 1.0
+  data.num_workers: 8

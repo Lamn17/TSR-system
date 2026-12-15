@@ -1,0 +1,23 @@
+name: vitsd_lines
+manifests:
+  train: data/supp_lines/train.jsonl
+  val: data/supp_lines/val.jsonl
+  test: data/supp_lines/test.jsonl
+schedule:
+  epochs: 80
+  val_epochs: 4
+lr:
+  visignformer: 5.0e-5
+  crnn: 1.02e-3
+  trba: 6.9e-4
+  vitstr: 4.45e-4
+  abinet: 6.80e-4
+  parseq: 1.05e-4
+init_from: signboardtext
+strhub_data:
+  root_dir: data/supp_lmdb
+  train_dir: supp
+evaluation:
+  metric: plate_lines
+  batch_size: 1
+  manifest: data/supp_lines/test.jsonl

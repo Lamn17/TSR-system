@@ -1,0 +1,21 @@
+name: signboardtext
+manifests:
+  train: data/signboard/train_wl60.jsonl
+  val: data/signboard/val_wl60.jsonl
+  test: data/supp_lines/test.jsonl
+schedule:
+  epochs: 31
+  val_epochs: 2
+lr:
+  visignformer: 5.0e-4
+  crnn: 1.02e-3
+  trba: 6.9e-4
+  vitstr: 4.45e-4
+  abinet: 6.80e-4
+  parseq: 3.50e-4
+strhub_data:
+  root_dir: data/signboard_lmdb
+  train_dir: signboard
+evaluation:
+  metric: signboardtext
+  manifest: data/signboard/test.jsonl

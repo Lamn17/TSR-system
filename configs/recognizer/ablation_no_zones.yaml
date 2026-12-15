@@ -1,0 +1,3 @@
+zone_mode: fixed
+no_zones: true
+degrade: false

@@ -1,0 +1,19 @@
+name: english_real
+manifests:
+  train: data/en_real/train.jsonl
+  val: data/en_real/val.jsonl
+  test: data/supp_lines/test.jsonl
+schedule:
+  epochs: 15
+  val_epochs: 1
+lr:
+  visignformer: 7.0e-4
+  vitstr: 4.45e-4
+  abinet: 6.80e-4
+strhub_data:
+  root_dir: data/en_real_lmdb
+  train_dir: real
+evaluation:
+  metric: english
+  benchmarks: [IIIT5k_3000, SVT, IC13_1015, IC15_2077, SVTP, CUTE80, TotalText]
+  manifest_dir: data/en_small

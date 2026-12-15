@@ -1,0 +1,12 @@
+model: yolo11s-obb.pt
+data: data/system/lines/data.yaml
+imgsz: 384
+epochs: 150
+patience: 40
+batch: 32
+workers: 6
+seed: 0
+deterministic: true
+degrees: 5
+fliplr: 0.0
+mosaic: 0.5

@@ -1,0 +1,10 @@
+model: yolo11s.pt
+data: data/system/det91/data.yaml
+imgsz: 1280
+epochs: 80
+patience: 20
+batch: 12
+workers: 6
+seed: 0
+deterministic: true
+fliplr: 0.0
