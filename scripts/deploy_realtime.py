@@ -280,6 +280,44 @@ def run_video(path, out, conf, max_frames=None, min_h=16.0, max_reads=3):
     print('done', fi, 'frames', round(fi / wall, 1), 'fps')
 
 
+def time_stats(v):
+    if not v: return None
+    v = sorted(v); m = sum(v) / len(v)
+    return dict(n=len(v), mean=round(m, 2), median=round(v[len(v) // 2], 2), p95=round(v[int(0.95 * (len(v) - 1))], 2), per_s=round(1000 / m, 1))
+
+
+def run_bench(path, out, conf, max_frames, warm=30, min_h=16.0):
+    det, rd = Detector(conf), Reader()
+    cap = cv2.VideoCapture(gst(path), cv2.CAP_GSTREAMER) if BACKEND == 'trt' else cv2.VideoCapture(path)
+    if not cap.isOpened(): cap = cv2.VideoCapture(path)
+    T = collections.defaultdict(list); fi = 0
+    while fi < max_frames:
+        ok, bgr = cap.read()
+        if not ok: break
+        if bgr.shape[:2] != (720, 1280): bgr = cv2.resize(bgr, (1280, 720), interpolation=cv2.INTER_AREA)
+        img = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        t0 = time.perf_counter(); dets = det(img); t1 = time.perf_counter()
+        if fi >= warm: T['det'].append(1000 * (t1 - t0))
+        for d in dets:
+            if not d['plate'] or d['box'][3] - d['box'][1] < min_h: continue
+            H, W = img.shape[:2]; x0, y0, x1, y1 = d['box']; px, py = (x1 - x0) * 0.25, (y1 - y0) * 0.25
+            cx0, cy0, cx1, cy1 = max(0, int(x0 - px)), max(0, int(y0 - py)), min(W, int(np.ceil(x1 + px))), min(H, int(np.ceil(y1 + py)))
+            crop = np.ascontiguousarray(img[cy0:cy1, cx0:cx1])
+            if crop.size == 0: continue
+            a = time.perf_counter(); quads = rd.detect_lines(crop); b = time.perf_counter(); ocr = []
+            for q in quads:
+                c = time.perf_counter(); txt = rd.read_line(cut_line(img, q + [cx0, cy0])); e = time.perf_counter()
+                ocr.append(1000 * (e - c)); T['nchars'].append(len(txt))
+            if fi >= warm:
+                T['lines'].append(1000 * (b - a)); T['ocr'] += ocr; T['plate'].append(1000 * (b - a) + sum(ocr)); T['nlines'].append(len(quads))
+        fi += 1
+    res = dict(device=os.environ.get('VISIGN_DEVICE', 'Jetson Xavier NX'), backend=BACKEND, frames=fi, warmup=warm,
+               sign_detector=time_stats(T['det']), line_detector_per_plate=time_stats(T['lines']), recognizer_per_line=time_stats(T['ocr']),
+               plate_read=time_stats(T['plate']), lines_per_plate=round(sum(T['nlines']) / max(1, len(T['nlines'])), 2),
+               chars_per_line=round(sum(T['nchars']) / max(1, len(T['nchars'])), 1))
+    json.dump(res, open(out, 'w'), indent=1); print(json.dumps(res, indent=1))
+
+
 def export_onnx(run, out):
     import inspect, math, textwrap, types
     import torch, torch.nn as nn, torch.nn.functional as F
@@ -554,6 +592,8 @@ def main():
     p = sub.add_parser('images'); p.add_argument('list'); p.add_argument('out'); p.add_argument('--conf', type=float, default=0.3)
     p = sub.add_parser('video'); p.add_argument('clip'); p.add_argument('out'); p.add_argument('--conf', type=float, default=0.3)
     p.add_argument('--max-frames', type=int)
+    p = sub.add_parser('bench'); p.add_argument('clip'); p.add_argument('out'); p.add_argument('--conf', type=float, default=0.3)
+    p.add_argument('--max-frames', type=int)
     p = sub.add_parser('render'); p.add_argument('clip'); p.add_argument('log'); p.add_argument('out')
     p.add_argument('--from', dest='t_from', type=float, default=0.0); p.add_argument('--to', dest='t_to', type=float, default=1e9)
     p.add_argument('--stills', type=lambda s: [float(x) for x in s.split(',')], default=[])
@@ -563,7 +603,9 @@ def main():
     elif a.cmd == 'render': render(a.clip, a.log, a.out, a.t_from, a.t_to, a.stills)
     else:
         init_backend()
-        run_images(a.list, a.out, a.conf) if a.cmd == 'images' else run_video(a.clip, a.out, a.conf, a.max_frames)
+        if a.cmd == 'images': run_images(a.list, a.out, a.conf)
+        elif a.cmd == 'video': run_video(a.clip, a.out, a.conf, a.max_frames)
+        else: run_bench(a.clip, a.out, a.conf, a.max_frames or 10 ** 9)
 
 
 if __name__ == '__main__':
