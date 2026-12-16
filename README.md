@@ -54,7 +54,7 @@ python scripts/data_prepare_benchmark.py english_real --real-dir PARSEQ_REAL_DIR
 
 ### ViTSD
 
-**Download:** [ViTSD.zip on Google Drive](https://drive.google.com/file/d/1__EuRMpw9dL9OExovkCyz-Kl_au4NUgm/view?usp=sharing) (5.1 GB)
+**Download:** [ViTSD](https://drive.google.com/file/d/1__EuRMpw9dL9OExovkCyz-Kl_au4NUgm/view?usp=sharing) (5.1 GB)
 
 | Part | Train | Valid | Test | Total |
 |------|------:|------:|-----:|------:|
